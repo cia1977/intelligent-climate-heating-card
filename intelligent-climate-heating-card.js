@@ -1,5 +1,5 @@
 const climateCardTag = 'intelligent-climate-heating-card';
-const climateCardVersion = '1.2.0';
+const climateCardVersion = '1.2.1';
 
 // Keep an active request until the target is reached.
 function radiatorDemand(state, previous) {
@@ -32,14 +32,16 @@ class IntelligentClimateHeatingCard extends HTMLElement {
         dt, dd { overflow-wrap:anywhere; padding:4px 0; border-bottom:1px solid #ffffff16; }
         dt { color:var(--secondary-text-color); }
         dd { margin:0; }
-        footer { text-align:right; opacity:.65; margin-top:12px; font-size:.8rem; }
+        header { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:16px; }
+        header h2 { margin:0; }
+        header ha-icon { color:var(--primary-color); }
+        .version { margin-left:auto; color:var(--secondary-text-color); font-size:.8rem; }
         [hidden] { display:none !important; }
       </style>
       <ha-card>
-        <h2>Intelligens klíma- és fűtésvezérlés</h2>
+        <header><ha-icon icon="mdi:home-thermometer-outline"></ha-icon><h2>Klíma és fűtés</h2><span class="version">v${climateCardVersion}</span></header>
         <div class="groups"></div>
         <details><summary>Aqara E1 adatai</summary><dl></dl></details>
-        <footer>v${climateCardVersion}</footer>
       </ha-card>`;
   }
 
