@@ -1,5 +1,5 @@
 const climateCardTag = 'intelligent-climate-heating-card';
-const climateCardVersion = '1.2.1';
+const climateCardVersion = '1.3.0';
 
 // Keep an active request until the target is reached.
 function radiatorDemand(state, previous) {
@@ -36,11 +36,15 @@ class IntelligentClimateHeatingCard extends HTMLElement {
         header h2 { margin:0; }
         header ha-icon { color:var(--primary-color); }
         .version { margin-left:auto; color:var(--secondary-text-color); font-size:.8rem; }
+        .battery { display:flex; align-items:center; gap:7px; padding:9px 14px;
+          margin:0 0 10px; border:1px solid #ffffff20; border-radius:14px; }
+        .battery[data-low="true"] { color:var(--warning-color, #ffcb80); }
         [hidden] { display:none !important; }
       </style>
       <ha-card>
         <header><ha-icon icon="mdi:home-thermometer-outline"></ha-icon><h2>Klíma és fűtés</h2><span class="version">v${climateCardVersion}</span></header>
         <div class="groups"></div>
+        <div class="battery" role="status"><ha-icon icon="mdi:battery"></ha-icon><strong></strong></div>
         <details><summary>Aqara E1 adatai</summary><dl></dl></details>
       </ha-card>`;
   }
@@ -116,6 +120,17 @@ class IntelligentClimateHeatingCard extends HTMLElement {
     const siblings = device ? Object.entries(hass.entities)
       .filter(([id, entry]) => id !== this.radiator && entry.device_id === device && hass.states[id])
       .map(([id]) => hass.states[id]) : [];
+    const batteries = siblings.filter(item => item.entity_id.startsWith('sensor.') &&
+      item.attributes.unit_of_measurement === '%');
+    const battery = batteries.find(item => item.attributes.device_class === 'battery') ??
+      batteries.find(item => /battery|akku|elem/i.test(item.entity_id + ' ' + (item.attributes.friendly_name ?? '')));
+    const percent = battery && /^\d+(?:\.\d+)?$/.test(battery.state) ? Number(battery.state) : null;
+    const batteryRow = this.shadowRoot.querySelector('.battery');
+    const low = percent !== null && percent <= 15;
+    batteryRow.dataset.low = String(low);
+    batteryRow.querySelector('ha-icon').setAttribute('icon', low ? 'mdi:battery-alert' : 'mdi:battery');
+    batteryRow.querySelector('strong').textContent = percent === null ? 'Aqara E1 · Elemadat nem elérhető' :
+      `Aqara E1 · Elem: ${percent.toLocaleString('hu-HU')} %`;
     const descriptions = {
       current_temperature: 'Mért hőmérséklet', temperature: 'Célhőmérséklet',
       hvac_action: 'Fűtési állapot', hvac_modes: 'Elérhető üzemmódok',
