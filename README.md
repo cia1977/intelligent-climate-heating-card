@@ -1,0 +1,1 @@
+# intelligent-climate-heating-card
