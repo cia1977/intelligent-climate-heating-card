@@ -4,13 +4,28 @@ HACS irányítópult-kártya a klímákhoz, a központi fűtéshez és az Aqara 
 
 ## Telepítés
 
-A repó gyökerébe kerüljön a JavaScript-fájl, a hacs.json és ez a README.
-A GitHub-tárolót a HACS Egyéni tárolók menüjében add hozzá **Irányítópult**
-kategóriában. Letöltés után a kártyát a kártyaválasztóból vagy YAML-lal add hozzá.
+**Jelenlegi verzió: v1.2.1.** A verziószám a kártya fejlécében is látszik.
+
+1. A HACS **Egyéni tárolók** menüjében add hozzá a
+   [GitHub-tárolót](https://github.com/cia1977/intelligent-climate-heating-card)
+   az **Irányítópult (Dashboard)** kategóriában, majd töltsd le a kártyát.
+2. A Home Assistant **Beállítások → Irányítópultok** alatt hozz létre egy
+   irányítópultot **Klíma és fűtés** címmel és **`mdi:home-thermometer-outline`**
+   ikonnal. Kapcsold be a **Megjelenítés az oldalsávon** beállítást.
+3. Az új irányítópult teljes YAML-szerkesztőjébe illeszd be:
 
 ```yaml
-type: custom:intelligent-climate-heating-card
+views:
+  - title: Klíma és fűtés
+    path: vezerles
+    icon: mdi:home-thermometer-outline
+    type: panel
+    cards:
+      - type: custom:intelligent-climate-heating-card
 ```
+
+A HACS a kártyát telepíti. Az oldalsáv címe és ikonja a Home Assistant
+irányítópult-beállításában adható meg.
 
 A Casa entitások előre be vannak állítva. Eltérő entitásokhoz:
 
