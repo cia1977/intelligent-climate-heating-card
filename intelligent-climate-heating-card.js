@@ -1,5 +1,5 @@
 const climateCardTag = 'intelligent-climate-heating-card';
-const climateCardVersion = '1.1.0';
+const climateCardVersion = '1.2.0';
 
 // Keep an active request until the target is reached.
 function radiatorDemand(state, previous) {
@@ -18,14 +18,19 @@ class IntelligentClimateHeatingCard extends HTMLElement {
     this.tiles = [];
     this.shadowRoot.innerHTML = `
       <style>
-        ha-card { padding:18px; border-radius:22px; background:rgba(15,17,21,.76); }
-        h2 { margin:0 0 16px; font-size:1.15rem; }
-        h3 { margin:16px 0 8px; font-size:1rem; }
-        .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:9px; }
-        details { margin-top:12px; }
+        :host { display:block; padding:24px 16px; box-sizing:border-box; }
+        ha-card { max-width:1100px; margin:0 auto; padding:22px; border-radius:22px;
+          color:var(--primary-text-color); background:rgba(15,17,21,.78); overflow:hidden; }
+        h2 { margin:0 0 16px; font-size:1.35rem; }
+        h3 { margin:0 0 10px; font-size:1rem; }
+        section { margin:0 0 12px; padding:14px; border:1px solid #ffffff20;
+          background:#ffffff08; border-radius:16px; }
+        .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:10px; }
+        details { padding:12px 14px; border:1px solid #ffffff20; border-radius:14px; }
         summary { cursor:pointer; font-weight:600; }
-        dl { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:5px 12px; }
-        dt, dd { overflow-wrap:anywhere; }
+        dl { max-width:660px; display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:5px 16px; }
+        dt, dd { overflow-wrap:anywhere; padding:4px 0; border-bottom:1px solid #ffffff16; }
+        dt { color:var(--secondary-text-color); }
         dd { margin:0; }
         footer { text-align:right; opacity:.65; margin-top:12px; font-size:.8rem; }
         [hidden] { display:none !important; }
@@ -87,7 +92,9 @@ class IntelligentClimateHeatingCard extends HTMLElement {
           this.tiles.push(tile);
           grid.append(tile);
         }
-        container.append(heading, grid);
+        const section = document.createElement('section');
+        section.append(heading, grid);
+        container.append(section);
       }
       this.refresh();
     } catch (error) {
@@ -110,6 +117,8 @@ class IntelligentClimateHeatingCard extends HTMLElement {
     const descriptions = {
       current_temperature: 'Mért hőmérséklet', temperature: 'Célhőmérséklet',
       hvac_action: 'Fűtési állapot', hvac_modes: 'Elérhető üzemmódok',
+      min_temp: 'Minimum célhőmérséklet', max_temp: 'Maximum célhőmérséklet',
+      temperature_unit: 'Mértékegység', friendly_name: 'Eszköz neve', supported_features: 'Funkciók kódja',
     };
     const temperatureUnit = hass.config?.unit_system?.temperature ?? '°C';
     const format = (value, unit) => value == null ? '—' :
