@@ -1,5 +1,5 @@
 const climateCardTag = 'intelligent-climate-heating-card';
-const climateCardVersion = '1.3.1';
+const climateCardVersion = '1.3.2';
 
 // Keep an active request until the target is reached.
 function radiatorDemand(state, previous) {
@@ -55,7 +55,7 @@ class IntelligentClimateHeatingCard extends HTMLElement {
     const groups = [
       ['Klímák', config.ac_entities ?? ['climate.etkezo_klima', 'climate.halo_klima'], true],
       ['Központi fűtés', config.heating_entities ?? ['climate.h_c_vezerlo_foldszint', 'climate.h_c_vezerlo_emelet'], false],
-      ['Radiátor', config.radiator === false ? [] : [config.radiator ?? 'climate.aqara_radiator_thermostat_e1'], false],
+      ['Radiátor', config.radiator ? [config.radiator] : [], false],
     ];
     for (const [, ids] of groups) {
       if (!Array.isArray(ids) || ids.some(id => typeof id !== 'string' || !/^climate\.[a-z0-9_]+$/.test(id))) {
