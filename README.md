@@ -4,7 +4,7 @@ HACS irányítópult-kártya a klímákhoz, a központi fűtéshez és az Aqara 
 
 ## Telepítés
 
-**Jelenlegi verzió: v1.3.1.** A verziószám a kártya fejlécében is látszik.
+**Jelenlegi verzió: v1.3.2.** A verziószám a kártya fejlécében is látszik.
 
 1. A HACS **Egyéni tárolók** menüjében add hozzá a
    [GitHub-tárolót](https://github.com/cia1977/intelligent-climate-heating-card)
@@ -54,3 +54,5 @@ A hiszterézis a kártya megnyitása alatt működik. A kijelzés nem indítja a
 Az E1 elemének százaléka külön sorban látható, 15% vagy alacsonyabb szintnél figyelmeztető színnel.
 
 Ha az Aqara E1-et levetted, a kártya YAML-jában a `type` mellé írd be: `radiator: false`. Ez elrejti a radiátorvezérlőt, az elemjelzést és az adatlapot.
+
+A v1.3.2 alapértelmezésben a klímákat és a központi fűtést mutatja. Az E1 szakasz megjelenítéséhez add meg a `radiator` mezőben az entitásazonosítót a fenti példa szerint.
