@@ -1,5 +1,5 @@
 const climateCardTag = 'intelligent-climate-heating-card';
-const climateCardVersion = '1.3.0';
+const climateCardVersion = '1.3.1';
 
 // Keep an active request until the target is reached.
 function radiatorDemand(state, previous) {
@@ -55,7 +55,7 @@ class IntelligentClimateHeatingCard extends HTMLElement {
     const groups = [
       ['Klímák', config.ac_entities ?? ['climate.etkezo_klima', 'climate.halo_klima'], true],
       ['Központi fűtés', config.heating_entities ?? ['climate.h_c_vezerlo_foldszint', 'climate.h_c_vezerlo_emelet'], false],
-      ['Radiátor', config.radiator ? [config.radiator] : ['climate.aqara_radiator_thermostat_e1'], false],
+      ['Radiátor', config.radiator === false ? [] : [config.radiator ?? 'climate.aqara_radiator_thermostat_e1'], false],
     ];
     for (const [, ids] of groups) {
       if (!Array.isArray(ids) || ids.some(id => typeof id !== 'string' || !/^climate\.[a-z0-9_]+$/.test(id))) {
@@ -64,6 +64,8 @@ class IntelligentClimateHeatingCard extends HTMLElement {
     }
     this.groups = groups;
     this.radiator = groups[2][1][0];
+    this.shadowRoot.querySelector('.battery').hidden = !this.radiator;
+    this.shadowRoot.querySelector('details').hidden = !this.radiator;
     this.radiatorSnapshot = undefined;
     this.demand = null;
     this.renderTiles(groups, ++this.generation);
@@ -112,8 +114,9 @@ class IntelligentClimateHeatingCard extends HTMLElement {
 
   refresh() {
     const hass = this.homeAssistant;
-    if (!hass || !this.radiator) return;
+    if (!hass) return;
     for (const tile of this.tiles) tile.hass = hass;
+    if (!this.radiator) return;
 
     const state = hass.states[this.radiator];
     const device = hass.entities?.[this.radiator]?.device_id;
