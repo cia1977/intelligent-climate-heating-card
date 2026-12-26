@@ -1,0 +1,154 @@
+const climateCardTag = 'intelligent-climate-heating-card';
+const climateCardVersion = '1.1.0';
+
+// Keep an active request until the target is reached.
+function radiatorDemand(state, previous) {
+  if (!state || ['unknown', 'unavailable'].includes(state.state)) return null;
+  if (state.state !== 'heat') return false;
+  const { current_temperature: current, temperature: target } = state.attributes ?? {};
+  if (!Number.isFinite(current) || !Number.isFinite(target)) return null;
+  return previous === true ? current < target : current <= target - 0.5;
+}
+
+class IntelligentClimateHeatingCard extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' });
+    this.generation = 0;
+    this.tiles = [];
+    this.shadowRoot.innerHTML = `
+      <style>
+        ha-card { padding:18px; border-radius:22px; background:rgba(15,17,21,.76); }
+        h2 { margin:0 0 16px; font-size:1.15rem; }
+        h3 { margin:16px 0 8px; font-size:1rem; }
+        .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:9px; }
+        details { margin-top:12px; }
+        summary { cursor:pointer; font-weight:600; }
+        dl { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:5px 12px; }
+        dt, dd { overflow-wrap:anywhere; }
+        dd { margin:0; }
+        footer { text-align:right; opacity:.65; margin-top:12px; font-size:.8rem; }
+        [hidden] { display:none !important; }
+      </style>
+      <ha-card>
+        <h2>Intelligens klíma- és fűtésvezérlés</h2>
+        <div class="groups"></div>
+        <details><summary>Aqara E1 adatai</summary><dl></dl></details>
+        <footer>v${climateCardVersion}</footer>
+      </ha-card>`;
+  }
+
+  static getStubConfig() { return {}; }
+
+  setConfig(config) {
+    const groups = [
+      ['Klímák', config.ac_entities ?? ['climate.etkezo_klima', 'climate.halo_klima'], true],
+      ['Központi fűtés', config.heating_entities ?? ['climate.h_c_vezerlo_foldszint', 'climate.h_c_vezerlo_emelet'], false],
+      ['Radiátor', config.radiator ? [config.radiator] : ['climate.aqara_radiator_thermostat_e1'], false],
+    ];
+    for (const [, ids] of groups) {
+      if (!Array.isArray(ids) || ids.some(id => typeof id !== 'string' || !/^climate\.[a-z0-9_]+$/.test(id))) {
+        throw new Error('A klíma- és fűtésentitásoknak climate. kezdetű azonosítók kellenek.');
+      }
+    }
+    this.groups = groups;
+    this.radiator = groups[2][1][0];
+    this.radiatorSnapshot = undefined;
+    this.demand = null;
+    this.renderTiles(groups, ++this.generation);
+    this.refresh();
+  }
+
+  set hass(value) {
+    this.homeAssistant = value;
+    this.refresh();
+  }
+
+  getCardSize() { return 7; }
+
+  async renderTiles(groups, generation) {
+    const container = this.shadowRoot.querySelector('.groups');
+    container.replaceChildren();
+    this.tiles = [];
+    try {
+      const helpers = await window.loadCardHelpers();
+      if (generation !== this.generation) return;
+      for (const [label, ids, withModes] of groups) {
+        if (!ids.length) continue;
+        const heading = document.createElement('h3');
+        heading.textContent = label;
+        const grid = document.createElement('div');
+        grid.className = 'tiles';
+        for (const id of new Set(ids)) {
+          const tile = helpers.createCardElement({type: 'tile', entity: id, features: [
+            {type: 'target-temperature'},
+            ...(withModes ? [{type: 'climate-hvac-modes', hvac_modes: ['off', 'cool', 'heat']}] : []),
+          ]});
+          this.tiles.push(tile);
+          grid.append(tile);
+        }
+        container.append(heading, grid);
+      }
+      this.refresh();
+    } catch (error) {
+      if (generation !== this.generation) return;
+      container.textContent = 'A Home Assistant vezérlőkártyái nem tölthetők be.';
+      console.error(climateCardTag, error);
+    }
+  }
+
+  refresh() {
+    const hass = this.homeAssistant;
+    if (!hass || !this.radiator) return;
+    for (const tile of this.tiles) tile.hass = hass;
+
+    const state = hass.states[this.radiator];
+    const device = hass.entities?.[this.radiator]?.device_id;
+    const siblings = device ? Object.entries(hass.entities)
+      .filter(([id, entry]) => id !== this.radiator && entry.device_id === device && hass.states[id])
+      .map(([id]) => hass.states[id]) : [];
+    const descriptions = {
+      current_temperature: 'Mért hőmérséklet', temperature: 'Célhőmérséklet',
+      hvac_action: 'Fűtési állapot', hvac_modes: 'Elérhető üzemmódok',
+    };
+    const temperatureUnit = hass.config?.unit_system?.temperature ?? '°C';
+    const format = (value, unit) => value == null ? '—' :
+      typeof value === 'object' ? JSON.stringify(value) : unit ? `${value} ${unit}` : String(value);
+    this.demand = radiatorDemand(state, this.demand);
+    const demandLabel = this.demand == null ? 'Nincs elegendő adat' :
+      this.demand ? 'Fűtést kér' : 'Nem kér fűtést';
+    this.shadowRoot.querySelector('summary').textContent = 'Aqara E1 adatai · ' + demandLabel;
+    const rows = [
+      ['Számított fűtési igény', demandLabel],
+      ['Állapot', state?.state ?? 'Nem elérhető'],
+      ...Object.entries(state?.attributes ?? {}).map(([key, value]) => [
+        descriptions[key] ?? key,
+        format(value, ['current_temperature', 'temperature', 'min_temp', 'max_temp', 'target_temp_step'].includes(key) ? temperatureUnit : undefined),
+      ]),
+      ...siblings.map(item => [
+        item.attributes.friendly_name ?? item.entity_id,
+        format(item.state, item.attributes.unit_of_measurement),
+      ]),
+    ];
+    const snapshot = JSON.stringify(rows);
+    if (snapshot === this.radiatorSnapshot) return;
+    this.radiatorSnapshot = snapshot;
+    const list = this.shadowRoot.querySelector('dl');
+    list.replaceChildren();
+    for (const [label, value] of rows) {
+      const term = document.createElement('dt');
+      const detail = document.createElement('dd');
+      term.textContent = label;
+      detail.textContent = value;
+      list.append(term, detail);
+    }
+  }
+}
+
+if (!customElements.get(climateCardTag)) {
+  customElements.define(climateCardTag, IntelligentClimateHeatingCard);
+  (window.customCards ??= []).push({
+    type: climateCardTag, name: 'Intelligens klíma- és fűtésvezérlés', preview: false,
+    description: 'Klímák, központi fűtés és Aqara radiátortermosztát egy nézetben.',
+  });
+}
