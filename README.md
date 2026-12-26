@@ -4,7 +4,7 @@ HACS irányítópult-kártya a klímákhoz, a központi fűtéshez és az Aqara 
 
 ## Telepítés
 
-**Jelenlegi verzió: v1.2.1.** A verziószám a kártya fejlécében is látszik.
+**Jelenlegi verzió: v1.3.0.** A verziószám a kártya fejlécében is látszik.
 
 1. A HACS **Egyéni tárolók** menüjében add hozzá a
    [GitHub-tárolót](https://github.com/cia1977/intelligent-climate-heating-card)
@@ -50,3 +50,5 @@ Az Aqara E1 adatlapjának fejlécében és részleteiben látszik a számított 
 Fűtési módban legalább 0,5 °C eltérésnél kapcsol be, és a célhőmérséklet
 elérésekor kikapcsol. Hiányzó vagy elérhetetlen adatoknál a jelzés ismeretlen.
 A hiszterézis a kártya megnyitása alatt működik. A kijelzés nem indítja a kazánt.
+
+Az E1 elemének százaléka külön sorban látható, 15% vagy alacsonyabb szintnél figyelmeztető színnel.
