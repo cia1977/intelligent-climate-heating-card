@@ -1,10 +1,16 @@
 # Intelligens klíma- és fűtésvezérlés
 
+**v1.4.0 · Casa Glass**
+
+Casa Glass vezérlők. A jelzett aktív hűtés kék, a fűtés arany kiemelést kap. Az üzemmódok és a célhőmérséklet kezelése változatlan.
+
+HACS-frissítés után töltsd újra a műszerfalat. A meglévő YAML használható.
+
 HACS irányítópult-kártya a klímákhoz, a központi fűtéshez és az Aqara E1-hez.
 
 ## Telepítés
 
-**Jelenlegi verzió: v1.3.2.** A verziószám a kártya fejlécében is látszik.
+**Jelenlegi verzió: v1.4.0.** A verziószám a kártya fejlécében is látszik.
 
 1. A HACS **Egyéni tárolók** menüjében add hozzá a
    [GitHub-tárolót](https://github.com/cia1977/intelligent-climate-heating-card)

@@ -1,0 +1,24 @@
+name: Climate and heating v1.4.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'cia1977/intelligent-climate-heating-card'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check and release the card
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          file=intelligent-climate-heating-card.js
+          gh api "repos/$GITHUB_REPOSITORY/contents/$file?ref=$GITHUB_SHA" --jq .content | base64 -d > "$file"
+          test -s "$file"
+          node --check "$file"
+          gh release create v1.4.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Klíma és fűtés v1.4.0" --notes "Casa Glass vezérlők. A jelzett aktív hűtés kék, a fűtés arany kiemelést kap. Az üzemmódok és a célhőmérséklet kezelése változatlan. HACS-frissítés után töltsd újra a műszerfalat. A meglévő YAML használható."

@@ -1,5 +1,5 @@
 const climateCardTag = 'intelligent-climate-heating-card';
-const climateCardVersion = '1.3.2';
+const climateCardVersion = '1.4.0';
 
 // Keep an active request until the target is reached.
 function radiatorDemand(state, previous) {
