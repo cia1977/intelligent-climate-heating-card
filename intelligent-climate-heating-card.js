@@ -40,7 +40,43 @@ class IntelligentClimateHeatingCard extends HTMLElement {
           margin:0 0 10px; border:1px solid #ffffff20; border-radius:14px; }
         .battery[data-low="true"] { color:var(--warning-color, #ffcb80); }
         [hidden] { display:none !important; }
-      </style>
+      
+/* Casa Glass */
+:host {
+  --cg-surface: radial-gradient(ellipse at 23% -18%, #ffffff44, transparent 58%),
+    linear-gradient(148deg, #303035ed, #141418ed 76%);
+  --cg-gold: radial-gradient(ellipse at 25% -15%, #fff3cc66, transparent 58%),
+    linear-gradient(145deg, #965f1d, #412506);
+  --cg-rim: inset 0 2px 3px #ffffff65, inset 0 -4px 10px #0005,
+    inset 0 0 0 3px #ffffff08, 0 5px 14px #0003;
+}
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+  outline: 2px solid #ffdb97; outline-offset: -3px;
+}
+.tiles > *, details, .battery {
+  background: var(--cg-surface); border: 1px solid #fff0d64d;
+  border-radius: 26px; box-shadow: var(--cg-rim); color: #fffaf4;
+}
+
+ha-card { display:block; box-sizing:border-box; max-width:1240px; background:#11111655; color:#fff8ee; border:0; box-shadow:none; }
+header ha-icon { color:#ffcf80; }
+section { padding:0; background:transparent; border:0; margin-bottom:22px; }
+h3 { font-size:1.1rem; padding-left:6px; }
+.tiles { gap:16px; grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)); }
+.tiles > * {
+  padding:12px; display:block; min-width:0; box-sizing:border-box; --ha-card-background:transparent;
+  --ha-card-border-width:0px; --ha-card-box-shadow:none;
+  --primary-text-color:#fffaf4; --secondary-text-color:#ded9d3;
+}
+.tiles > [data-casa-mode="cooling"] {
+  background:radial-gradient(ellipse at 23% -18%,#ffffff55,transparent 58%),linear-gradient(145deg,#235575,#102334);
+  border-color:#8ad6ff; --primary-color:#a6e2ff;
+}
+.tiles > [data-casa-mode="heating"] {
+  background:var(--cg-gold); border-color:#ffda8b; --primary-color:#ffdc91;
+}
+@media (max-width:700px) { :host { padding:8px; } ha-card { padding:12px; } .tiles > * { padding:6px; } }
+</style>
       <ha-card>
         <header><ha-icon icon="mdi:home-thermometer-outline"></ha-icon><h2>Klíma és fűtés</h2><span class="version">v${climateCardVersion}</span></header>
         <div class="groups"></div>
@@ -97,6 +133,7 @@ class IntelligentClimateHeatingCard extends HTMLElement {
             {type: 'target-temperature'},
             ...(withModes ? [{type: 'climate-hvac-modes', hvac_modes: ['off', 'cool', 'heat']}] : []),
           ]});
+          tile.dataset.casaEntity = id;
           this.tiles.push(tile);
           grid.append(tile);
         }
@@ -115,7 +152,14 @@ class IntelligentClimateHeatingCard extends HTMLElement {
   refresh() {
     const hass = this.homeAssistant;
     if (!hass) return;
-    for (const tile of this.tiles) tile.hass = hass;
+    for (const tile of this.tiles) {
+      tile.hass = hass;
+      const climate = hass.states?.[tile.dataset.casaEntity];
+      const action = climate?.attributes?.hvac_action;
+      const active = climate && !['off', 'unavailable', 'unknown'].includes(climate.state);
+      const mode = active && ['cooling', 'heating'].includes(action) ? action : 'idle';
+      if (tile.dataset.casaMode !== mode) tile.dataset.casaMode = mode;
+    }
     if (!this.radiator) return;
 
     const state = hass.states[this.radiator];
